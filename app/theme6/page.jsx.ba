@@ -1,0 +1,152 @@
+"use client";
+
+import {
+  Sunrise,
+  SunDim,
+  Sun,
+  CloudSun,
+  Sunset,
+  Moon,
+  MapPinIcon,
+} from "lucide-react";
+import { usePrayerTimes } from "@/hooks/usePrayerTimes";
+import { getHijriDate } from "../../services/prayerTimeServiceNew";
+
+function addMinutesToTime(time, minutesToAdd) {
+  if (!time) return "-"; // aman: kalau belum dapat waktu, tampilkan "-"
+
+  const [hour, minute] = time.split(":").map(Number);
+  if (isNaN(hour) || isNaN(minute)) return "-"; // aman tambahan
+
+  const date = new Date();
+  date.setHours(hour);
+  date.setMinutes(minute + minutesToAdd);
+
+  const h = String(date.getHours()).padStart(2, "0");
+  const m = String(date.getMinutes()).padStart(2, "0");
+
+  return `${h}:${m}`;
+}
+
+export default function Home() {
+  const {
+    times,
+    nextPrayer,
+    countdown,
+    currentPrayer,
+    nowTime,
+    dateID,
+    dateHijri,
+  } = usePrayerTimes(
+    -6.3227,
+    107.3375,
+    0 // ihtiyati
+  );
+
+  // ✅ Cek apakah masih loading
+  const isLoading =
+    !times ||
+    !times.fajr ||
+    !times.dhuhr ||
+    !times.asr ||
+    !times.maghrib ||
+    !times.isha;
+
+  // ✅ Loading screen
+  if (isLoading) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center bg-[#022210]">
+        <span className="text-white text-[32pt] animate-pulse">Loading...</span>
+      </div>
+    );
+  }
+
+  const sholatTimes = [
+    { name: "Subuh", time: times.fajr, icon: Sunrise, iqomah: 3 },
+    // { name: "Syuruq", time: times.sunrise, icon: SunDim },
+    { name: "Dzuhur", time: times.dhuhr, icon: Sun, iqomah: 8 },
+    { name: "Ashar", time: times.asr, icon: CloudSun, iqomah: 1 },
+    { name: "Maghrib", time: times.maghrib, icon: Sunset, iqomah: 3 },
+    { name: "Isya", time: times.isha, icon: Moon, iqomah: 8 },
+  ];
+
+  return (
+    <div className="grid grid-cols-8">
+      <div className="col-span-4 h-screen w-full bg-[#022210] border-r border-[#D5D3D3]">
+        <div className="grid grid-cols-3 gap-1 py-5 px-2 items-center justify-center border-b border-[#D5D3D3]">
+          <div className="text-center text-[20pt] text-white">{dateHijri}</div>
+          <div className="text-center text-[48pt] text-white font-bold">
+            {nowTime}
+          </div>
+          <div className="text-center text-[20pt] text-white">{dateID}</div>
+        </div>
+        <div className="grid grid-cols-1 gap-y-2 mt-12">
+          <div className="grid grid-cols-3 px-8">
+            <div className="text-center text-white">SHOLAT</div>
+            <div className="text-center text-white">ADZAN</div>
+            <div className="text-center text-white">IQOMAH</div>
+          </div>
+
+          {sholatTimes.map((item) => (
+            <div key={item.name} className=" px-8">
+              <div
+                className={`grid grid-cols-3 items-center  py-5 ${
+                  item.name == currentPrayer ? "bg-[#114027]" : ""
+                }`}
+              >
+                <div className="flex flex-row gap-5 ps-8 items-end">
+                  <span className="">
+                    <item.icon color="#FFCD29" size={32} />
+                  </span>
+                  <span className="font-semibold text-[24pt] leading-none text-white">
+                    {item.name}
+                  </span>
+                </div>
+                <div className="text-center font-semibold text-[24pt] leading-none text-white">
+                  {item.time}
+                </div>
+                <div className="text-center font-semibold text-[24pt] text-white">
+                  {addMinutesToTime(item.time, item.iqomah)}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="col-span-4 h-screen w-full bg-pola-custom">
+        <div className="flex flex-col items-center justify-center">
+          <div className="border-b border-[#204C36] pb-8">
+            <h1 className="mt-10 text-[32pt] font-bold text-[#204C36]">
+              Masjid Al Mustaqillin - AIIA
+            </h1>
+          </div>
+          <div className="flex flex-row pt-8 gap-3 border-b border-[#d5d3d3] pb-10">
+            <MapPinIcon size={28} color="#FFCD29" />
+            <span className="leading-none text-[20pt]">
+              Karawang, Jawa Barat
+            </span>
+          </div>
+          <div className="mt-12">
+            <span className="font-medium text-[28pt]">
+              {" Menuju "}
+              {nextPrayer ? nextPrayer.name : "-"}
+            </span>
+          </div>
+          <div className="mt-5">
+            <span className="font-extrabold text-[48pt]">
+              {" -"}
+              {`${countdown}`}
+            </span>
+          </div>
+          <div className="text-center font-semibold mt-12 px-20 flex flex-col gap-4 bg-[#F9F8F7]">
+            <span className="text-4xl leading-snug py-4">
+              Luruskanlah shaf-shaf kalian, sesungguhnya meluruskan shaf
+              termasuk kesempurnaan shalat.
+            </span>
+            <span className="text-4xl pb-4">(HR. Bukhari-Muslim)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
